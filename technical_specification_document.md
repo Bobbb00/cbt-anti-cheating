@@ -113,6 +113,94 @@ cbt-anti-cheating/
    - *Unique Constraint:* `@@unique([sessionId, questionId])`
 8. **`ViolationLog`**: `id`, `sessionId`, `type` (`ViolationType`), `description`, `createdAt`.
 
+### Entity-Relationship Diagram (ERD)
+
+```mermaid
+erDiagram
+    ClassRoom ||--o{ User : "has"
+    User ||--o{ Exam : "creates (teacher)"
+    Subject ||--o{ Exam : "categorizes"
+    Exam ||--o{ Question : "contains"
+    Exam ||--o{ ExamSession : "has"
+    User ||--o{ ExamSession : "takes (student)"
+    ExamSession ||--o{ StudentAnswer : "records"
+    Question ||--o{ StudentAnswer : "answered in"
+    ExamSession ||--o{ ViolationLog : "logs"
+
+    ClassRoom {
+        string id PK
+        string name UK
+        string gradeLevel
+    }
+
+    User {
+        string id PK
+        string username UK
+        string passwordHash
+        string fullName
+        Role role
+        string classId FK
+        string activeTokenId
+    }
+
+    Subject {
+        string id PK
+        string code UK
+        string name
+    }
+
+    Exam {
+        string id PK
+        string title
+        string subjectId FK
+        string teacherId FK
+        int durationMinutes
+        string token
+        int maxViolations
+        boolean isRandomized
+        datetime startTime
+        datetime endTime
+    }
+
+    Question {
+        string id PK
+        string examId FK
+        string questionText
+        string imageUrl
+        json options
+        string correctAnswer
+    }
+
+    ExamSession {
+        string id PK
+        string examId FK
+        string studentId FK
+        SessionStatus status
+        datetime startedAt
+        datetime finishedAt
+        float score
+        int violationCount
+        json questionOrder
+        json optionOrder
+    }
+
+    StudentAnswer {
+        string id PK
+        string sessionId FK
+        string questionId FK
+        string selectedOption
+        boolean isDoubtful
+    }
+
+    ViolationLog {
+        string id PK
+        string sessionId FK
+        ViolationType type
+        string description
+        datetime createdAt
+    }
+```
+
 ---
 
 ## 5. REST API Documentation

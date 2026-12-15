@@ -1,1 +1,142 @@
-// TODO: Konfigurasi Prisma datasource & generator, lalu definisikan Enum (Role, SessionStatus, ViolationType) dan Model sesuai Section 4 SPEC
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum Role {
+    ADMIN
+    GURU
+    SISWA
+}
+
+enum SessionStatus {
+    IN_PROGRESS
+    LOCKED
+    FINISHED
+}
+
+enum ViolationType {
+    TAB_SWITCH
+    WINDOW_BLUR
+    EXIT_FULLSCREEN
+    DEVTOOLS_ATTEMPT
+    RESTRICTED_KEY
+}
+
+model User {
+    id            String        @id @default(uuid())
+    username      String        @unique
+    passwordHash  String
+    fullName      String
+    role          Role          @default(SISWA)
+    classId       String?
+    class         ClassRoom?    @relation(fields: [classId], references: [id])
+    activeTokenId String?
+    createdAt     DateTime      @default(now())
+    updatedAt     DateTime      @updatedAt
+    exams         Exam[]
+    examSessions  ExamSession[]
+}
+
+model ClassRoom {
+    id         String   @id @default(uuid())
+    name       String   @unique
+    gradeLevel String
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @updatedAt
+    users      User[]
+}
+
+model Subject {
+    id        String   @id @default(uuid())
+    code      String   @unique
+    name      String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    exams     Exam[]
+}
+
+model Exam {
+    id              String        @id @default(uuid())
+    title           String
+    subjectId       String
+    subject         Subject       @relation(fields: [subjectId], references: [id])
+    teacherId       String
+    teacher         User          @relation(fields: [teacherId], references: [id])
+    durationMinutes Int
+    token           String
+    maxViolations   Int           @default(3)
+    isRandomized    Boolean       @default(true)
+    startTime       DateTime
+    endTime         DateTime
+    createdAt       DateTime      @default(now())
+    updatedAt       DateTime      @updatedAt
+    questions       Question[]
+    examSessions    ExamSession[]
+}
+
+model Question {
+    id             String          @id @default(uuid())
+    examId         String
+    exam           Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+    questionText   String
+    imageUrl       String?
+    options        Json
+    correctAnswer  String
+    createdAt      DateTime        @default(now())
+    updatedAt      DateTime        @updatedAt
+    studentAnswers StudentAnswer[]
+
+    @@index([examId])
+}
+
+model ExamSession {
+    id             String          @id @default(uuid())
+    examId         String
+    exam           Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+    studentId      String
+    student        User            @relation(fields: [studentId], references: [id])
+    status         SessionStatus   @default(IN_PROGRESS)
+    startedAt      DateTime        @default(now())
+    finishedAt     DateTime?
+    score          Float?
+    violationCount Int             @default(0)
+    questionOrder  Json
+    optionOrder    Json
+    createdAt      DateTime        @default(now())
+    updatedAt      DateTime        @updatedAt
+    studentAnswers StudentAnswer[]
+    violationLogs  ViolationLog[]
+
+    @@unique([examId, studentId])
+    @@index([examId])
+}
+
+model StudentAnswer {
+    id             String      @id @default(uuid())
+    sessionId      String
+    session        ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+    questionId     String
+    question       Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+    selectedOption String?
+    isDoubtful     Boolean     @default(false)
+    createdAt      DateTime    @default(now())
+    updatedAt      DateTime    @updatedAt
+
+    @@unique([sessionId, questionId])
+}
+
+model ViolationLog {
+    id          String        @id @default(uuid())
+    sessionId   String
+    session     ExamSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+    type        ViolationType
+    description String
+    createdAt   DateTime      @default(now())
+
+    @@index([sessionId])
+}
