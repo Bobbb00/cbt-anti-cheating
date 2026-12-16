@@ -1,2 +1,10 @@
+import { Router } from "express";
+import { AuthController } from "./auth.controller";
+
+
 // TODO: Auth routes
-export {};
+const authRouter = Router();
+
+authRouter.post("/login", AuthController.login)
+
+export default authRouter;

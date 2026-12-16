@@ -1,2 +1,23 @@
 // TODO: Konfigurasi Express middlewares, CORS, JSON parser, routes (/api/v1/...), & error middleware
-export {};
+import express from "express";
+import cors from "cors";
+import { env } from "./config/env";
+import { errorHandler } from "./middlewares/error.middleware";
+import authRouter from "./modules/auth/auth.routes";
+
+
+export const app = express();
+
+app.use(cors({origin: env.clientUrl, credentials: true}));
+app.use(express.json());
+app.use(express.urlencoded({extended:true}));
+
+app.get("/api/v1/health", (_req, res) => {
+    res.json({success: true, message: "CBT Server is running"})
+});
+
+// auth
+app.use("/api/v1/auth", authRouter);
+
+// error handler
+app.use(errorHandler);
