@@ -4,6 +4,7 @@ import cors from "cors";
 import { env } from "./config/env";
 import { errorHandler } from "./middlewares/error.middleware";
 import authRouter from "./modules/auth/auth.routes";
+import masterRoutes from "./modules/master/master.routes";
 
 
 export const app = express();
@@ -18,6 +19,9 @@ app.get("/api/v1/health", (_req, res) => {
 
 // auth
 app.use("/api/v1/auth", authRouter);
+
+// master
+app.use("/api/v1/master", masterRoutes);
 
 // error handler
 app.use(errorHandler);
