@@ -6,6 +6,7 @@ import { errorHandler } from "./middlewares/error.middleware";
 import authRouter from "./modules/auth/auth.routes";
 import masterRouter from "./modules/master/master.routes";
 import examsRouter from "./modules/exams/exams.routes";
+import sessionRouter from "./modules/sessions/sessions.routes";
 
 
 export const app = express();
@@ -26,6 +27,9 @@ app.use("/api/v1/master", masterRouter);
 
 // exam
 app.use("/api/v1/exams", examsRouter);
+
+// session
+app.use("/api/v1/sessions", sessionRouter);
 
 // error handler
 app.use(errorHandler);
