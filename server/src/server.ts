@@ -1,13 +1,15 @@
 // TODO: Entry point HTTP Server + Socket.io attachment
-import { app } from "./app.js";
+import { app } from "./app";
 import { prisma } from "./config/database";
-import { env } from "./config/env.js";
-import http from "http";
+import { env } from "./config/env";
+import http from "node:http";
+import { initSocketServer } from "./sockets/socket.server";
 
-const PORT = Number(env.port);
 const httpServer = http.createServer(app);
+initSocketServer(httpServer);
+
 httpServer.listen(env.port, () => {
-    console.log(`Server Berjalan di http://localhost:${PORT}`);
+    console.log(`Server Berjalan di http://localhost:${env.port}`);
 });
 
 process.on("SIGINT", async () => {
