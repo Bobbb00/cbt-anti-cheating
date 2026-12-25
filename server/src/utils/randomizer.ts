@@ -1,4 +1,6 @@
-export function shuffelArray<T>(items: readonly T[]): T[] {
+import { OptionKey } from "@cbt/shared";
+
+export function shuffleArray<T>(items: readonly T[]): T[] {
     const array = [...items];
     for(let i = array.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -21,4 +23,8 @@ export function generateExamToken(length = 6): string {
         token += charset.charAt(randomIndex);
     }
     return token;
+}
+
+export function generateOptionOrder(): OptionKey[] {
+    return shuffleArray(["A", "B", "C", "D", "E"]);
 }
