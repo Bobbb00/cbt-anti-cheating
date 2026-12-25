@@ -49,6 +49,7 @@ model ClassRoom {
     createdAt  DateTime @default(now())
     updatedAt  DateTime @updatedAt
     users      User[]
+    exams      Exam[]
 }
 
 model Subject {
@@ -65,6 +66,8 @@ model Exam {
     title           String
     subjectId       String
     subject         Subject       @relation(fields: [subjectId], references: [id])
+    classId         String?
+    class           ClassRoom?    @relation(fields: [classId], references: [id])
     teacherId       String
     teacher         User          @relation(fields: [teacherId], references: [id])
     durationMinutes Int

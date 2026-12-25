@@ -3,6 +3,7 @@ import z from "zod";
 export const createExamSchema = z.object ({
     title: z.string().trim().min(1),
     subjectId: z.string().uuid(),
+    classId: z.string().uuid().optional().nullable(),
     durationMinutes: z.number().int().positive(),
     maxViolations: z.number().int().min(1).default(3),
     isRandomized: z.boolean().default(true),
@@ -29,3 +30,9 @@ export const createQuestionSchema = z.object({
 })
 
 export type CreateQuestionInput = z.infer<typeof createQuestionSchema>;
+
+export const bulkCreateQuestionsSchema = z.object({
+    questions: z.array(createQuestionSchema).min(1, "Minimal 1 soal untuk diimport"),
+});
+
+export type BulkCreateQuestionsInput = z.infer<typeof bulkCreateQuestionsSchema>;

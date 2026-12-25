@@ -20,16 +20,32 @@ export class SessionService {
 
         const now = new Date()
 
+        const effectiveEndTime = SessionService.getEffectiveEndTime(
+            exam.startTime,
+            exam.endTime,
+            exam.durationMinutes
+        );
+
         if(now < exam.startTime) {
             throw new AppError("Ujian belum dimulai", 403);
         }
 
-        if(now > exam.endTime) {
+        if(now > effectiveEndTime) {
             throw new AppError("Ujian sudah berakhir", 403);
         }
 
         if(exam.token !== data.token) {
             throw new AppError("Token ujian tidak valid", 403);
+        }
+
+        if (exam.classId) {
+            const student = await prisma.user.findUnique({
+                where: { id: studentId },
+                select: { classId: true },
+            });
+            if (student?.classId !== exam.classId) {
+                throw new AppError("Ujian ini bukan untuk kelas Anda", 403);
+            }
         }
 
         let examSession = await prisma.examSession.findUnique({
@@ -65,12 +81,6 @@ export class SessionService {
                 }
             })
         }
-
-        const effectiveEndTime = SessionService.getEffectiveEndTime(
-            examSession.startedAt,
-            exam.endTime,
-            exam.durationMinutes
-        );
 
         const orderedIds = examSession.questionOrder as string[];
         const optionOrderMap = examSession.optionOrder as Record<string, OptionKey[]>;
@@ -115,10 +125,10 @@ export class SessionService {
         };
     }
 
-    private static getEffectiveEndTime(startedAt: Date, examEndTime: Date, durationMinutes: number): Date {
+    private static getEffectiveEndTime(examStartTime: Date, examEndTime: Date, durationMinutes: number): Date {
         return new Date(Math.min(
             examEndTime.getTime(),
-            startedAt.getTime() + durationMinutes * 60_000
+            examStartTime.getTime() + durationMinutes * 60_000
         ));
     }
 
@@ -142,7 +152,7 @@ export class SessionService {
         }
 
         const effectiveEndTime = SessionService.getEffectiveEndTime(
-            session.startedAt,
+            session.exam.startTime,
             session.exam.endTime,
             session.exam.durationMinutes
         );

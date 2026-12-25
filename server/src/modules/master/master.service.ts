@@ -1,6 +1,13 @@
 import { prisma } from "../../config/database";
 import { AppError } from "../../middlewares/error.middleware";
-import { CreateClassInput, CreateSubjectInput, CreateUserInput } from "../../validation/master.validation";
+import {
+    BulkCreateClassInput,
+    BulkCreateSubjectInput,
+    BulkCreateUserInput,
+    CreateClassInput,
+    CreateSubjectInput,
+    CreateUserInput,
+} from "../../validation/master.validation";
 import bcrypt from "bcryptjs";
 
 export class MasterService {
@@ -84,5 +91,55 @@ export class MasterService {
             },
             orderBy: { createdAt: "desc"}
         })
+    }
+
+    static async bulkCreateClasses(data: BulkCreateClassInput) {
+        const result = await prisma.classRoom.createMany({
+            data: data.classes,
+            skipDuplicates: true,
+        });
+        return { count: result.count };
+    }
+
+    static async bulkCreateSubjects(data: BulkCreateSubjectInput) {
+        const result = await prisma.subject.createMany({
+            data: data.subjects,
+            skipDuplicates: true,
+        });
+        return { count: result.count };
+    }
+
+    static async bulkCreateUsers(data: BulkCreateUserInput) {
+        const allClasses = await prisma.classRoom.findMany({
+            select: { id: true, name: true },
+        });
+        const classByName = new Map(
+            allClasses.map((c) => [c.name.trim().toLowerCase(), c.id])
+        );
+
+        const records = await Promise.all(
+            data.users.map(async (u) => {
+                const passwordHash = await bcrypt.hash(u.password, 10);
+                const resolvedClassId =
+                    u.role === "SISWA" && u.className
+                        ? classByName.get(u.className.trim().toLowerCase())
+                        : undefined;
+
+                return {
+                    username: u.username,
+                    passwordHash,
+                    fullName: u.fullName,
+                    role: u.role,
+                    classId: resolvedClassId ?? null,
+                };
+            })
+        );
+
+        const result = await prisma.user.createMany({
+            data: records,
+            skipDuplicates: true,
+        });
+
+        return { count: result.count };
     }
 }

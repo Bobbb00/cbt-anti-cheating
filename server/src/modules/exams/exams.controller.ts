@@ -1,10 +1,36 @@
 import { Response, Request, NextFunction } from "express";
 import { AppError } from "../../middlewares/error.middleware";
-import { createExamSchema, createQuestionSchema } from "../../validation/exam.validation";
+import { bulkCreateQuestionsSchema, createExamSchema, createQuestionSchema } from "../../validation/exam.validation";
 import { ExamsService } from "./exams.service";
 import { channel } from "diagnostics_channel";
 
 export class ExamController {
+    static async getSubjects(_req: Request, res: Response, next: NextFunction) {
+        try {
+            const data = await ExamsService.getSubjects();
+            res.status(200).json({
+                success: true,
+                message: "Daftar mata pelajaran berhasil diambil",
+                data,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async getClasses(_req: Request, res: Response, next: NextFunction) {
+        try {
+            const data = await ExamsService.getClasses();
+            res.status(200).json({
+                success: true,
+                message: "Daftar kelas berhasil diambil",
+                data,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async createExam (req: Request, res: Response, next: NextFunction) {
         try {
              if(!req.user) {
@@ -27,7 +53,7 @@ export class ExamController {
             if(!req.user) {
             throw new AppError("Unauthorized", 401);
         }
-        const data = await ExamsService.getExams(req.user.role);
+        const data = await ExamsService.getExams(req.user.role, req.user.userId);
         res.status(200).json({
             success: true,
             message: "Daftar ujian berhasil diambil",
@@ -49,6 +75,21 @@ export class ExamController {
             data
         })
         } catch(error) {
+            next(error);
+        }
+    }
+
+    static async addQuestionsBulk(req: Request, res: Response, next: NextFunction) {
+        try {
+            const examId = String(req.params.examId);
+            const payload = bulkCreateQuestionsSchema.parse(req.body);
+            const data = await ExamsService.addQuestionsBulk(examId, payload.questions);
+            res.status(201).json({
+                success: true,
+                message: `${data.count} soal berhasil diimport`,
+                data,
+            });
+        } catch (error) {
             next(error);
         }
     }
@@ -81,6 +122,35 @@ export class ExamController {
             next(error);
         }
         
+    }
+
+    static async deleteExam(req: Request, res: Response, next: NextFunction) {
+        try {
+            const examId = String(req.params.examId);
+            const data = await ExamsService.deleteExam(examId);
+            res.status(200).json({
+                success: true,
+                message: "Ujian berhasil dihapus",
+                data,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async deleteQuestion(req: Request, res: Response, next: NextFunction) {
+        try {
+            const examId = String(req.params.examId);
+            const questionId = String(req.params.questionId);
+            const data = await ExamsService.deleteQuestion(examId, questionId);
+            res.status(200).json({
+                success: true,
+                message: "Soal berhasil dihapus",
+                data,
+            });
+        } catch (error) {
+            next(error);
+        }
     }
     
 }

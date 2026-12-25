@@ -1,6 +1,13 @@
 import { Request, Response,NextFunction } from "express";
 import { MasterService } from "./master.service";
-import { createClassSchema, createSubjectSchema, createUserSchema } from "../../validation/master.validation";
+import {
+    bulkCreateClassSchema,
+    bulkCreateSubjectSchema,
+    bulkCreateUserSchema,
+    createClassSchema,
+    createSubjectSchema,
+    createUserSchema,
+} from "../../validation/master.validation";
 
 export class MasterController {
     static async createClass(req: Request, res:Response, next: NextFunction) {
@@ -80,6 +87,48 @@ export class MasterController {
                 data: result,
             })
         } catch(error) {
+            next(error);
+        }
+    }
+
+    static async bulkCreateClasses(req: Request, res: Response, next: NextFunction) {
+        try {
+            const payload = bulkCreateClassSchema.parse(req.body);
+            const data = await MasterService.bulkCreateClasses(payload);
+            res.status(201).json({
+                success: true,
+                message: `${data.count} kelas berhasil diimport`,
+                data,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async bulkCreateSubjects(req: Request, res: Response, next: NextFunction) {
+        try {
+            const payload = bulkCreateSubjectSchema.parse(req.body);
+            const data = await MasterService.bulkCreateSubjects(payload);
+            res.status(201).json({
+                success: true,
+                message: `${data.count} mata pelajaran berhasil diimport`,
+                data,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    static async bulkCreateUsers(req: Request, res: Response, next: NextFunction) {
+        try {
+            const payload = bulkCreateUserSchema.parse(req.body);
+            const data = await MasterService.bulkCreateUsers(payload);
+            res.status(201).json({
+                success: true,
+                message: `${data.count} pengguna berhasil diimport`,
+                data,
+            });
+        } catch (error) {
             next(error);
         }
     }
