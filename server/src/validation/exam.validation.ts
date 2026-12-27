@@ -18,7 +18,7 @@ export type CreateExamInput = z.infer<typeof createExamSchema>;
 
 export const createQuestionSchema = z.object({
     questionText: z.string().trim().min(1),
-    imageUrl: z.string().url().optional(),
+    imageUrl: z.string().url().refine((u) => u.startsWith("https://") || (u.startsWith("http://")), "URL harus http/https").optional(),
     options: z.object ({
         A: z.string().min(1),
         B: z.string().min(1),
