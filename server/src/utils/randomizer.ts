@@ -1,4 +1,5 @@
 import { OptionKey } from "@cbt/shared";
+import crypto from "node:crypto";
 
 export function shuffleArray<T>(items: readonly T[]): T[] {
     const array = [...items];
@@ -19,7 +20,7 @@ export function generateExamToken(length = 6): string {
     let token = "";
 
     for(let i = 0; i < length; i++) {
-        const randomIndex = Math.floor(Math.random() * charset.length);
+        const randomIndex = crypto.randomInt(0, charset.length);
         token += charset.charAt(randomIndex);
     }
     return token;

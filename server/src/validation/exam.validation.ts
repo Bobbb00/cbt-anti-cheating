@@ -1,5 +1,7 @@
 import z from "zod";
 
+export const uuidSchema = z.string().uuid("Format ID tidak valid");
+
 export const createExamSchema = z.object ({
     title: z.string().trim().min(1),
     subjectId: z.string().uuid(),

@@ -1,4 +1,4 @@
-import type { OptionKey } from "@cbt/shared";
+import type { OptionKey, ROLE } from "@cbt/shared";
 import { prisma } from "../../config/database";
 import { AppError } from "../../middlewares/error.middleware";
 import { getIO } from "../../sockets/socket.server";
@@ -6,7 +6,8 @@ import { getIO } from "../../sockets/socket.server";
 const DISPLAY_KEYS: OptionKey[] = ["A", "B", "C", "D", "E"];
 
 export class ProctorService {
-    static async getMonitoring(examId: string) {
+    static async getMonitoring(examId: string, userId: string, role: ROLE) {
+
         const exam = await prisma.exam.findUnique({
             where: { id: examId },
             select: {
@@ -14,12 +15,18 @@ export class ProctorService {
                 title: true,
                 token: true,
                 maxViolations: true,
+                teacherId: true,
             },
         });
 
         if (!exam) {
             throw new AppError("Ujian tidak ditemukan", 404);
         }
+
+         if(role === "GURU" && exam?.teacherId !== userId) {
+            throw new AppError("Anda tidak memiliki akses ke ujian milik guru lain", 403);
+        }
+
 
         const sessions = await prisma.examSession.findMany({
             where: { examId },
@@ -43,17 +50,23 @@ export class ProctorService {
         return { exam, sessions };
     }
 
-    static async unlockSession(sessionId: string) {
+    static async unlockSession(sessionId: string, userId: string, role: ROLE) {
         const session = await prisma.examSession.findUnique({
             where: { id: sessionId },
             include: {
-                student: { select: { fullName: true } },
+                student: { select: { fullName: true }, },
+                exam: { select: {teacherId: true }, },
             },
         });
 
         if (!session) {
             throw new AppError("Sesi ujian tidak ditemukan", 404);
         }
+
+        if (role === "GURU" && session.exam.teacherId !== userId) {
+            throw new AppError("Anda tidak memiliki akses ke ujian milik guru lain", 403);
+        }
+
         if (session.status !== "LOCKED") {
             throw new AppError("Sesi tidak dalam status terkunci", 400);
         }
@@ -77,14 +90,18 @@ export class ProctorService {
         return { sessionId, status: "IN_PROGRESS" as const };
     }
 
-    static async resetLogin(sessionId: string) {
+    static async resetLogin(sessionId: string, userId: string, role: ROLE) {
         const session = await prisma.examSession.findUnique({
             where: { id: sessionId },
-            select: { id: true, studentId: true },
+            select: { id: true, studentId: true, exam: {select: {teacherId: true}}},
         });
 
         if (!session) {
             throw new AppError("Sesi ujian tidak ditemukan", 404);
+        }
+
+        if(role === "GURU" && session.exam.teacherId !== userId) {
+            throw new AppError("Anda tidak memliki akses ke ujian milik guru lain", 403);
         }
 
         await prisma.user.update({
@@ -95,7 +112,7 @@ export class ProctorService {
         return { sessionId, studentId: session.studentId };
     }
 
-    static async forceSubmit(sessionId: string) {
+    static async forceSubmit(sessionId: string, userId: string, role: ROLE) {
         const session = await prisma.examSession.findUnique({
             where: { id: sessionId },
             include: {
@@ -108,6 +125,11 @@ export class ProctorService {
         if (!session) {
             throw new AppError("Sesi ujian tidak ditemukan", 404);
         }
+
+        if(role === "GURU" && session.exam.teacherId !== userId) {
+            throw new AppError("Anda tidak memiliki akses ke ujian milik guru lain", 403);
+        }
+
         if (session.status === "FINISHED") {
             throw new AppError("Ujian sudah selesai", 400);
         }

@@ -6,6 +6,20 @@ import { CreateExamInput, CreateQuestionInput } from "../../validation/exam.vali
 import { Role } from "@prisma/client";
 
 export class ExamsService {
+
+    private static async ensureExamAccess(examId: string, userId: string, role: ROLE) {
+        const exam = await prisma.exam.findUnique({
+            where: {id: examId}
+        })
+        if(!exam) {
+            throw new AppError("Ujian tidak ditemukan", 404);
+        }
+
+        if(role === Role.GURU && exam.teacherId !== userId) {
+            throw new AppError("Anda tidak memiliki akses ke ujian milik guru lain", 403)
+        }
+        return exam;
+    }
     static async getSubjects() {
         return await prisma.subject.findMany({
             select: { id: true, code: true, name: true },
@@ -105,6 +119,7 @@ export class ExamsService {
 
         if(role === Role.GURU || role === Role.ADMIN) {
             return await prisma.exam.findMany({
+                where: role === Role.GURU ? {teacherId: userId}: undefined,
                 include: {
                     subject: true,
                     class: { select: { id: true, name: true } },
@@ -118,13 +133,8 @@ export class ExamsService {
         }
     }
 
-    static async addQuestion(examId: string, data: CreateQuestionInput) {
-        const exam = await prisma.exam.findUnique({
-            where: {id: examId},
-        })
-        if(!exam) {
-            throw new AppError("Exam not found", 404);
-        }
+    static async addQuestion(examId: string,userId: string, role: ROLE ,data: CreateQuestionInput) {
+        await ExamsService.ensureExamAccess(examId, userId, role);
 
         const newQuestion = await prisma.question.create({
             data: {
@@ -135,13 +145,8 @@ export class ExamsService {
         return newQuestion;
     }
 
-    static async addQuestionsBulk(examId: string, questions: CreateQuestionInput[]) {
-        const exam = await prisma.exam.findUnique({
-            where: { id: examId },
-        });
-        if (!exam) {
-            throw new AppError("Ujian tidak ditemukan", 404);
-        }
+    static async addQuestionsBulk(examId: string,userId: string, role: ROLE, questions: CreateQuestionInput[]) {
+        await ExamsService.ensureExamAccess(examId, userId, role);
 
         const result = await prisma.question.createMany({
             data: questions.map((q) => ({
@@ -153,13 +158,8 @@ export class ExamsService {
         return { count: result.count };
     }
 
-    static async getExamQuestions(examId: string) {
-        const exam = await prisma.exam.findUnique({
-            where: {id: examId},
-        })
-        if(!exam) {
-            throw new AppError("Ujian tidak ditemukan", 404);
-        }
+    static async getExamQuestions(examId: string, userId: string, role: ROLE) {
+        await ExamsService.ensureExamAccess(examId, userId, role);
 
         return await prisma.question.findMany({
             where: {examId: examId},
@@ -168,14 +168,9 @@ export class ExamsService {
         
     }
 
-    static async refreshToken(examId: string) {
-        const exam = await prisma.exam.findUnique({
-            where: {id: examId},
-        })
+    static async refreshToken(examId: string, userId: string, role: ROLE) {
+        await ExamsService.ensureExamAccess(examId, userId, role);
 
-        if(!exam) {
-            throw new AppError("Exam not found", 404);
-        }
         const newToken = generateExamToken();
         await prisma.exam.update({
             where: {id: examId},
@@ -185,22 +180,16 @@ export class ExamsService {
         return {token: newToken};
     }
 
-    static async deleteExam(examId: string) {
-        const exam = await prisma.exam.findUnique({ where: { id: examId } });
-        if (!exam) {
-            throw new AppError("Ujian tidak ditemukan", 404);
-        }
+    static async deleteExam(examId: string, userId: string, role: ROLE) {
+        await ExamsService.ensureExamAccess(examId, userId, role);
+
         await prisma.exam.delete({ where: { id: examId } });
         return { id: examId };
     }
 
-    static async deleteQuestion(examId: string, questionId: string) {
-        const question = await prisma.question.findFirst({
-            where: { id: questionId, examId },
-        });
-        if (!question) {
-            throw new AppError("Soal tidak ditemukan", 404);
-        }
+    static async deleteQuestion(examId: string, questionId: string, userId: string, role: ROLE) {
+        await ExamsService.ensureExamAccess(examId, userId, role);
+        
         await prisma.question.delete({ where: { id: questionId } });
         return { id: questionId };
     }

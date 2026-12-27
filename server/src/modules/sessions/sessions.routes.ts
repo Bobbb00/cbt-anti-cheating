@@ -11,6 +11,6 @@ sessionRouter.use(authenticate, requireRole("SISWA"));
 sessionRouter.post("/start",sessionLimit, SessionController.startSession);
 sessionRouter.post("/:sessionId/submit", SessionController.submitSession);
 
-sessionRouter.put("/:sessionId/answer", SessionController.saveAnswer);
+sessionRouter.put("/:sessionId/answers", SessionController.saveAnswer);
 
 export default sessionRouter;

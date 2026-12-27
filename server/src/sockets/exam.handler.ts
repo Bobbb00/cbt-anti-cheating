@@ -5,7 +5,19 @@ export function registerExamHandlers(io: TypedIO, socket: TypedSocket) {
     socket.on("join_proctor_room", async ({ examId }) => {
         try {
             if (socket.data.user.role === "SISWA") return;
+
+            if (socket.data.user.role === "GURU") {
+                const exam = await prisma.exam.findUnique({
+                    where: {id: examId},
+                    select: {teacherId: true},
+                });
+                if (!exam || exam.teacherId !== socket.data.user.userId) {
+                    return;
+                }
+            }
+            
             await socket.join(`proctor_room:${examId}`);
+
         } catch (error) {
             console.error("Error join_proctor_room:", error);
         }
@@ -62,21 +74,31 @@ export function registerExamHandlers(io: TypedIO, socket: TypedSocket) {
                 return;
             }
 
-            const newCount = session.violationCount + 1;
-            const isLocked = newCount >= session.exam.maxViolations;
+            const { newCount, isLocked } = await prisma.$transaction(async(tx) => {
+                await tx.violationLog.create({
+                    data: {sessionId, type, description},
+                });
 
-            await prisma.$transaction([
-                prisma.violationLog.create({
-                    data: { sessionId, type, description },
-                }),
-                prisma.examSession.update({
-                    where: { id: sessionId },
-                    data: {
-                        violationCount: newCount,
-                        ...(isLocked ? { status: "LOCKED" } : {}),
-                    },
-                }),
-            ]);
+                const updated = await tx.examSession.update({
+                    where: {id: sessionId },
+                    data: {violationCount: {increment: 1}},
+                    select: {violationCount: true},
+                })
+
+                const shouldLock = updated.violationCount >= session.exam.maxViolations;
+
+                if(shouldLock) {
+                    await tx.examSession.update({
+                        where: { id: sessionId },
+                        data: { status: "LOCKED" }
+                    })
+                }
+
+                return {
+                    newCount: updated.violationCount,
+                    isLocked: shouldLock
+                }
+            })
 
             io.to(`proctor_room:${session.examId}`).emit("violation_alert", {
                 sessionId,

@@ -1,6 +1,6 @@
 import { Response, Request, NextFunction } from "express";
 import { AppError } from "../../middlewares/error.middleware";
-import { bulkCreateQuestionsSchema, createExamSchema, createQuestionSchema } from "../../validation/exam.validation";
+import { bulkCreateQuestionsSchema, createExamSchema, createQuestionSchema, uuidSchema } from "../../validation/exam.validation";
 import { ExamsService } from "./exams.service";
 import { channel } from "diagnostics_channel";
 
@@ -66,14 +66,17 @@ export class ExamController {
 
     static async addQuestion (req: Request, res: Response, next: NextFunction) {
         try {
-             const examId = String(req.params.examId);
-        const payload = createQuestionSchema.parse(req.body);
-        const data = await ExamsService.addQuestion(examId, payload);
-        res.status(201).json({
-            success: true,
-            message: "Soal Berhasil ditambahkan",
-            data
-        })
+            if(!req.user) {
+                throw new AppError("Unauthorized", 401);
+            }
+            const examId = uuidSchema.parse(req.params.examId);
+            const payload = createQuestionSchema.parse(req.body);
+            const data = await ExamsService.addQuestion(examId, req.user.userId, req.user.role, payload);
+            res.status(201).json({
+                success: true,
+                message: "Soal Berhasil ditambahkan",
+                data
+            })
         } catch(error) {
             next(error);
         }
@@ -81,9 +84,12 @@ export class ExamController {
 
     static async addQuestionsBulk(req: Request, res: Response, next: NextFunction) {
         try {
-            const examId = String(req.params.examId);
+            if(!req.user) {
+                throw new AppError("Unauthorized", 401);
+            }
+            const examId = uuidSchema.parse(req.params.examId);
             const payload = bulkCreateQuestionsSchema.parse(req.body);
-            const data = await ExamsService.addQuestionsBulk(examId, payload.questions);
+            const data = await ExamsService.addQuestionsBulk(examId, req.user.userId, req.user.role, payload.questions);
             res.status(201).json({
                 success: true,
                 message: `${data.count} soal berhasil diimport`,
@@ -96,8 +102,11 @@ export class ExamController {
 
     static async getExamQuestion(req: Request, res: Response, next: NextFunction) {
         try {
-            const examId = String(req.params.examId);
-        const data = await ExamsService.getExamQuestions(examId);
+            if(!req.user) {
+                throw new AppError("Unauthorized", 401);
+            }
+            const examId = uuidSchema.parse(req.params.examId);
+        const data = await ExamsService.getExamQuestions(examId, req.user.userId, req.user.role);
         res.status(200).json({
             success: true,
             message: "Soal berhasil diambil",
@@ -111,13 +120,16 @@ export class ExamController {
     
     static async refreshToken (req: Request, res: Response, next: NextFunction) {
         try {
-            const examId = String(req.params.examId);
-        const data = await ExamsService.refreshToken(examId);
-        res.status(200).json({
-            success: true,
-            message: "Token ujian berhasil diperbarui",
-            data
-        })
+            if(!req.user) {
+                throw new AppError("Unauthorized", 401);
+            }
+            const examId = uuidSchema.parse(req.params.examId);
+            const data = await ExamsService.refreshToken(examId, req.user.userId, req.user.role);
+            res.status(200).json({
+                success: true,
+                message: "Token ujian berhasil diperbarui",
+                data
+            })
         } catch(error) {
             next(error);
         }
@@ -126,8 +138,11 @@ export class ExamController {
 
     static async deleteExam(req: Request, res: Response, next: NextFunction) {
         try {
-            const examId = String(req.params.examId);
-            const data = await ExamsService.deleteExam(examId);
+            if(!req.user) {
+                throw new AppError("Unauthorized", 401);
+            }
+            const examId = uuidSchema.parse(req.params.examId);
+            const data = await ExamsService.deleteExam(examId, req.user.userId, req.user.role);
             res.status(200).json({
                 success: true,
                 message: "Ujian berhasil dihapus",
@@ -140,9 +155,12 @@ export class ExamController {
 
     static async deleteQuestion(req: Request, res: Response, next: NextFunction) {
         try {
-            const examId = String(req.params.examId);
-            const questionId = String(req.params.questionId);
-            const data = await ExamsService.deleteQuestion(examId, questionId);
+            if(!req.user) {
+                throw new AppError("Unauthorized", 401);
+            }
+            const examId = uuidSchema.parse(req.params.examId);
+            const questionId = uuidSchema.parse(req.params.questionId);
+            const data = await ExamsService.deleteQuestion(examId, questionId, req.user.userId, req.user.role);
             res.status(200).json({
                 success: true,
                 message: "Soal berhasil dihapus",
