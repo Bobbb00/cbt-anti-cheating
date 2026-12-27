@@ -4,6 +4,7 @@ import { AppError } from "./error.middleware";
 import jwt from "jsonwebtoken";
 import { verifyToken } from "../utils/jwt.util";
 import { prisma } from "../config/database";
+import { rateLimit } from "express-rate-limit";
 
 // TODO: Verifikasi JWT & Single Active Session check (validasi activeTokenId untuk SISWA)
 declare global {
@@ -47,3 +48,12 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
     }
  }
 }
+
+export const apiLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: {
+        success: false,
+        message: "Terlalu banyak percobaan login, coba lagi nanti"
+    }
+})
